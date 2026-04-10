@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>離脱ユーザー 電話ヒアリング記録 | ND Software</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+  :root {
+    --ink:         #1a1f2e;
+    --ink-mid:     #3a4060;
+    --ink-muted:   #6e7491;
+    --bg:          #f0f2f7;
+    --surface:     #ffffff;
+    --surface2:    #f7f8fc;
+    --accent:      #2563eb;
+    --accent-pale: #eff6ff;
+    --accent-mid:  #bfdbfe;
+    --green:       #16a34a;
+    --green-pale:  #f0fdf4;
+    --green-mid:   #bbf7d0;
+    --amber:       #d97706;
+    --amber-pale:  #fffbeb;
+    --red:         #dc2626;
+    --red-pale:    #fef2f2;
+    --border:      #dde2f0;
+    --border2:     #c8cfe8;
+    --script-bg:   #1e2235;
+    --script-text: #a5f3c0;
+    --shadow-sm:   0 1px 4px rgba(26,31,46,.08);
+    --shadow:      0 4px 16px rgba(26,31,46,.10);
+    --r:           8px;
+    --r-sm:        4px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.65;
+    min-height: 100vh;
+  }
+
+  /* ── ヘッダー ── */
+  .hdr {
+    background: var(--ink);
+    padding: 0 24px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  }
+  .hdr-left { display: flex; align-items: center; gap: 16px; }
+  .hdr-logo { color: #fff; font-weight: 700; font-size: 15px; letter-spacing: .04em; }
+  .hdr-logo span { color: #60a5fa; }
+  .hdr-title {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
+    color: rgba(255,255,255,.85);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: .06em;
+  }
+  .hdr-right { display: flex; align-items: center; gap: 10px; }
+  .hdr-clock {
+    font-family: 'IBM Plex Mono', monospace;
+    color: #93c5fd;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .06em;
+  }
+  .hdr-counter {
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  /* ── プログレス ── */
+  .progress-bar-wrap {
+    background: #e8ecf5;
+    height: 4px;
+    position: sticky;
+    top: 52px;
+    z-index: 190;
+  }
+  .progress-bar-fill {
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent), #38bdf8);
+    transition: width .4s ease;
+    width: 0%;
+  }
+
+  /* ── ステップナビ ── */
+  .step-nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    position: sticky;
+    top: 56px;
+    z-index: 180;
+  }
+  .step-nav::-webkit-scrollbar { display: none; }
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    cursor: default;
+    transition: all .2s;
+  }
+  .step-item .step-num {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--ink-muted);
+    font-size: 10px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all .2s;
+  }
+  .step-item.done { color: var(--green); }
+  .step-item.done .step-num { background: var(--green); color: #fff; }
+  .step-item.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .step-item.active .step-num { background: var(--accent); color: #fff; }
+
+  /* ── メインレイアウト ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px 20px 60px;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+  }
+
+  /* ── サイドバー ── */
+  .sidebar { display: flex; flex-direction: column; gap: 14px; }
+
+  .side-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .side-card-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* 通話タイマー */
+  .call-timer {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--accent);
+    text-align: center;
+    letter-spacing: .04em;
+    margin: 4px 0 10px;
+  }
+  .call-btns { display: flex; gap: 8px; }
+  .call-btn {
+    flex: 1;
+    padding: 7px;
+    border-radius: var(--r-sm);
+    border: none;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .call-btn.start  { background: var(--green);  color: #fff; }
+  .call-btn.stop   { background: var(--red);    color: #fff; }
+  .call-btn.reset  { background: var(--border); color: var(--ink-mid); }
+  .call-btn:hover  { filter: brightness(1.1); }
+
+  /* メモ欄 */
+  .side-memo {
+    width: 100%;
+    min-height: 100px;
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 8px 10px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--surface2);
+    outline: none;
+    transition: border-color .2s;
+  }
+  .side-memo:focus { border-color: var(--accent); }
+
+  /* 進捗サマリー */
+  .progress-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ps-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .ps-label { color: var(--ink-muted); }
+  .ps-val   { font-weight: 700; color: var(--ink-mid); font-family: 'IBM Plex Mono', monospace; }
+  .ps-val.green { color: var(--green); }
+
+  /* ── メインカード ── */
+  .main-area { display: flex; flex-direction: column; gap: 0; }
+
+  /* 開始画面 */
+  #start-screen {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 32px;
+    box-shadow: var(--shadow);
+  }
+  .start-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .start-subtitle { font-size: 13px; color: var(--ink-muted); margin-bottom: 24px; }
+
+  .checklist { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--ink-mid);
+  }
+  .checklist-item .ci-icon { flex-shrink: 0; font-size: 15px; margin-top: 1px; }
+
+  /* スクリプトボックス */
+  .script-box {
+    background: var(--script-bg);
+    border-radius: var(--r-sm);
+    padding: 14px 18px;
+    margin-bottom: 24px;
+  }
+  .script-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: #64748b;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .script-text {
+    font-size: 13px;
+    color: var(--script-text);
+    line-height: 1.8;
+  }
+  .script-text em {
+    font-style: normal;
+    color: #fde68a;
+    font-weight: 600;
+  }
+
+  .start-go-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--accent);
+    color: #fff;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 14px 36px;
+    border-radius: var(--r);
+    border: none;
+    cursor: pointer;
+    transition: all .2s;
+    box-shadow: 0 4px 12px rgba(37,99,235,.35);
+  }
+  .start-go-btn:hover { background: #1d4ed8; transform: translateY(-1px); }
+
+  /* ── セクションカード ── */
+  .section-card {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    animation: slideIn .3s ease;
+  }
+  .section-card.active { display: block; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* セクションヘッダー */
+  .sec-head {
+    background: var(--ink);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sec-badge {
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.2);
+    color: rgba(255,255,255,.7);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    padding: 3px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .sec-title {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .sec-of {
+    margin-left: auto;
+    color: rgba(255,255,255,.4);
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    white-space: nowrap;
+  }
+
+  /* セクションボディ */
+  .sec-body { padding: 20px 24px 0; }
+
+  /* ── 設問ブロック ── */
+  .q-block { margin-bottom: 22px; }
+
+  .q-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .q-num {
+    background: var(--accent);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    letter-spacing: .04em;
+  }
+  .q-num.opt { background: var(--border2); color: var(--ink-muted); }
+  .q-label { font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.5; flex: 1; }
+  .badge-req { font-size: 10px; font-weight: 700; color: var(--red); background: var(--red-pale); padding: 2px 7px; border-radius: 8px; flex-shrink: 0; margin-top: 3px; }
+  .badge-opt { font-size: 10px; font-weight: 600; color: var(--ink-muted); background: var(--border); padding: 2px 7px; border-radius: 8px; flex-shrink: 0; margin-top: 3px; }
+
+  /* インタビュースクリプト */
+  .q-script {
+    background: var(--script-bg);
+    border-radius: var(--r-sm);
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--script-text);
+    line-height: 1.75;
+    display: flex;
+    gap: 8px;
+  }
+  .q-script::before {
+    content: '📞';
+    flex-shrink: 0;
+    font-size: 13px;
+    margin-top: 1px;
+  }
+  .q-script em { font-style: normal; color: #fde68a; }
+
+  /* サブヒント */
+  .q-hint {
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-bottom: 8px;
+    padding-left: 2px;
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+  }
+  .q-hint::before { content: '💡'; flex-shrink: 0; }
+
+  /* 選択肢 */
+  .choices { display: flex; flex-direction: column; gap: 6px; }
+  .choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    transition: all .15s;
+    background: var(--surface2);
+    font-size: 13px;
+    color: var(--ink-mid);
+    line-height: 1.5;
+    user-select: none;
+  }
+  .choice:hover { border-color: var(--accent-mid); background: var(--accent-pale); }
+  .choice.selected { border-color: var(--accent); background: var(--accent-pale); color: var(--accent); font-weight: 600; }
+  .choice input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+  .choice-mark {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border2);
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+  }
+  .choice.selected .choice-mark { background: var(--accent); border-color: var(--accent); }
+  .choice.selected .choice-mark::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; display: block; }
+  .choice-mark-sq {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border2);
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+  }
+  .choice.selected .choice-mark-sq { background: var(--accent); border-color: var(--accent); }
+  .choice.selected .choice-mark-sq::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 700; display: block; }
+
+  /* テキストエリア・インプット */
+  textarea, input[type="text"] {
+    width: 100%;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 10px 12px;
+    outline: none;
+    resize: vertical;
+    transition: border-color .2s, box-shadow .2s;
+    line-height: 1.65;
+  }
+  textarea { min-height: 80px; }
+  textarea:focus, input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+  }
+
+  /* スケール */
+  .scale-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .scale-track { display: flex; gap: 6px; }
+  .scale-btn {
+    flex: 1;
+    padding: 9px 4px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--surface2);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all .15s;
+    text-align: center;
+  }
+  .scale-btn:hover { border-color: var(--accent-mid); color: var(--accent); }
+  .scale-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .scale-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-muted); padding: 0 2px; }
+
+  /* セレクト */
+  select {
+    width: 100%;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 10px 32px 10px 12px;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236e7491' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    transition: border-color .2s;
+  }
+  select:focus { border-color: var(--accent); }
+  select:disabled { opacity: .5; cursor: not-allowed; }
+  .vendor-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .vendor-label { font-size: 11px; font-weight: 600; color: var(--ink-muted); letter-spacing: .04em; }
+  .vendor-confirmed {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--green-pale); border: 1.5px solid var(--green-mid);
+    color: var(--green); font-size: 12px; font-weight: 600;
+    padding: 6px 12px; border-radius: var(--r-sm); margin-top: 6px;
+  }
+
+  /* 深掘りパネル */
+  .deepdive-panel {
+    background: var(--amber-pale);
+    border: 1px solid #fcd34d;
+    border-left: 4px solid var(--amber);
+    border-radius: var(--r-sm);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+  }
+  .deepdive-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--amber);
+    letter-spacing: .06em;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .deepdive-triggers { display: flex; flex-direction: column; gap: 5px; }
+  .deepdive-trigger {
+    font-size: 12px;
+    color: var(--ink-mid);
+    padding: 7px 12px;
+    background: rgba(255,255,255,.7);
+    border: 1px solid rgba(217,119,6,.2);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all .15s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .deepdive-trigger:hover { background: #fff; border-color: var(--amber); }
+  .deepdive-trigger::before { content: '→'; color: var(--amber); font-weight: 700; flex-shrink: 0; }
+
+  .deepdive-input { display: none; margin-bottom: 12px; }
+  .deepdive-input.open { display: block; animation: slideIn .25s ease; }
+  .deepdive-input-label {
+    font-size: 11px; font-weight: 700; color: var(--amber);
+    margin-bottom: 5px; display: flex; align-items: center; gap: 5px;
+  }
+
+  /* セクション区切り */
+  .sec-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 4px 0 18px;
+  }
+
+  /* フッターナビ */
+  .sec-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface2);
+    margin-top: 20px;
+  }
+  .btn-back {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: none; border: 1.5px solid var(--border2);
+    color: var(--ink-mid); font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px; padding: 9px 18px; border-radius: var(--r-sm);
+    cursor: pointer; transition: all .2s;
+  }
+  .btn-back:hover { background: var(--bg); border-color: var(--ink-mid); }
+  .btn-next {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--accent); color: #fff;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px; font-weight: 700;
+    padding: 10px 24px; border-radius: var(--r-sm);
+    border: none; cursor: pointer; transition: all .2s;
+    box-shadow: 0 2px 8px rgba(37,99,235,.3);
+  }
+  .btn-next:hover { background: #1d4ed8; transform: translateY(-1px); }
+  .btn-submit { background: var(--green); box-shadow: 0 2px 8px rgba(22,163,74,.3); }
+  .btn-submit:hover { background: #15803d; }
+
+  /* 完了画面 */
+  #done-screen {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 40px 32px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    animation: slideIn .5s ease;
+  }
+  .done-icon {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, var(--green), #4ade80);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 32px;
+    box-shadow: 0 8px 24px rgba(22,163,74,.25);
+    animation: popIn .4s cubic-bezier(.4,0,.2,1) .2s both;
+  }
+  @keyframes popIn {
+    from { transform: scale(.5); opacity: 0; }
+    to   { transform: scale(1);  opacity: 1; }
+  }
+  .done-title { font-size: 22px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+  .done-sub { font-size: 13px; color: var(--ink-muted); margin-bottom: 28px; }
+
+  .done-summary {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 20px 24px;
+    text-align: left; margin: 0 auto 24px; max-width: 520px;
+  }
+  .done-summary h4 { font-size: 12px; font-weight: 700; color: var(--ink-muted); letter-spacing: .06em; margin-bottom: 12px; }
+  .done-entry { display: flex; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .done-entry:last-child { border-bottom: none; }
+  .done-entry-label { color: var(--ink-muted); flex-shrink: 0; width: 130px; }
+  .done-entry-value { color: var(--ink-mid); font-weight: 600; }
+
+  .btn-new {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--accent); color: #fff;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px; font-weight: 700;
+    padding: 12px 32px; border-radius: var(--r);
+    border: none; cursor: pointer; transition: all .2s;
+    box-shadow: 0 4px 12px rgba(37,99,235,.3);
+  }
+  .btn-new:hover { background: #1d4ed8; }
+
+  /* 担当者入力エリア */
+  .interviewer-area {
+    background: var(--accent-pale);
+    border: 1px solid var(--accent-mid);
+    border-radius: var(--r-sm);
+    padding: 12px 16px;
+    margin-bottom: 0;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .ia-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; }
+  .ia-label { font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: .04em; }
+  .ia-input {
+    border: 1.5px solid var(--accent-mid) !important;
+    background: #fff !important;
+    font-size: 13px;
+    padding: 7px 10px !important;
+  }
+</style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-logo">ND <span>Software</span></div>
+    <div class="hdr-title">📞 電話インタビュー記録シート</div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-clock" id="hdr-clock">--:--:--</div>
+    <div class="hdr-counter" id="hdr-counter">0 / 8</div>
+  </div>
+</header>
+
+<!-- プログレスバー -->
+<div class="progress-bar-wrap">
+  <div class="progress-bar-fill" id="pg-fill"></div>
+</div>
+
+<!-- ステップナビ -->
+<nav class="step-nav" id="step-nav">
+  <div class="step-item" data-sec="1"><div class="step-num">1</div>事業所情報</div>
+  <div class="step-item" data-sec="2"><div class="step-num">2</div>検討経緯</div>
+  <div class="step-item" data-sec="3"><div class="step-num">3</div>不満・課題</div>
+  <div class="step-item" data-sec="4"><div class="step-num">4</div>乗り換え先</div>
+  <div class="step-item" data-sec="5"><div class="step-num">5</div>価格評価</div>
+  <div class="step-item" data-sec="6"><div class="step-num">6</div>サポート</div>
+  <div class="step-item" data-sec="7"><div class="step-num">7</div>今後・要望</div>
+  <div class="step-item" data-sec="8"><div class="step-num">8</div>自由回答</div>
+</nav>
+
+<div class="layout">
+  <!-- ── メインエリア ── -->
+  <main class="main-area">
+
+    <!-- ■ 開始画面 -->
+    <div id="start-screen">
+      <div class="start-title">📞 電話インタビュー 開始準備</div>
+      <p class="start-subtitle">以下を確認してから通話を開始してください。</p>
+
+      <div class="checklist">
+        <div class="checklist-item"><span class="ci-icon">☑</span>対象ユーザーの事業所名・担当者名を確認済み</div>
+        <div class="checklist-item"><span class="ci-icon">☑</span>録音・メモの準備完了（必要な場合）</div>
+        <div class="checklist-item"><span class="ci-icon">☑</span>所要時間：約15〜25分 を案内済み</div>
+        <div class="checklist-item"><span class="ci-icon">☑</span>「営業ではなく改善のためのヒアリング」であることを説明済み</div>
+      </div>
+
+      <div class="transfer-box">
+        <div class="transfer-label">📞 STEP 1 &nbsp;電話に出た方への取次ぎ依頼</div>
+        <div class="transfer-step">
+          <div class="transfer-step-num">1</div>
+          <div>名乗りと用件を伝える<br>
+            <span class="transfer-script">「お忙しいところ失礼いたします。エヌ・デーソフトウェアと申します。以前ご利用いただいておりましたシステムについて、ご担当者様にお時間をいただきたくご連絡いたしました。」</span>
+          </div>
+        </div>
+        <div class="transfer-step">
+          <div class="transfer-step-num">2</div>
+          <div>担当者（責任者・システム担当）への取次ぎをお願いする<br>
+            <span class="transfer-script">「大変恐れ入りますが、御施設のシステムご担当の方、もしくは責任者の方はいらっしゃいますでしょうか？」</span>
+          </div>
+        </div>
+        <div class="transfer-step">
+          <div class="transfer-step-num">3</div>
+          <div>担当者が不在の場合<br>
+            <span class="transfer-script">「さようでございますか。ご都合のよろしい時間帯を教えていただけますでしょうか。改めてご連絡させていただきます。」</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="script-box">
+        <div class="script-label">📞 STEP 2 &nbsp;担当者につないでもらった後の冒頭スクリプト</div>
+        <div class="script-text">
+          「お時間をいただきましてありがとうございます。エヌ・デーソフトウェアの〇〇と申します。先日ご契約終了のお手続きをいただきまして、誠にありがとうございました。<em>営業のご連絡では一切ございません。</em>今後のサービス改善のために、率直なご意見をお聞かせいただけないでしょうか。いただいた内容は社内の改善活動にのみ活用させていただきます。本日、15〜20分ほどお時間をいただいてもよろしいでしょうか。」
+        </div>
+      </div>
+
+      <div class="interviewer-area" style="margin-bottom:24px">
+        <div class="ia-field">
+          <span class="ia-label">担当者（自分）</span>
+          <input type="text" class="ia-input" id="interviewer-name" placeholder="氏名を入力">
+        </div>
+        <div class="ia-field">
+          <span class="ia-label">インタビュー日</span>
+          <input type="text" class="ia-input" id="interview-date" placeholder="例：2025/04/08">
+        </div>
+        <div class="ia-field">
+          <span class="ia-label">相手先事業所名</span>
+          <input type="text" class="ia-input" id="company-name" placeholder="事業所名を入力">
+        </div>
+      </div>
+
+      <button class="start-go-btn" onclick="startInterview()">
+        インタビューを開始する
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <!-- ■ SECTION 1: 事業所情報 -->
+    <div class="section-card" id="section-1">
+      <div class="sec-head">
+        <div class="sec-badge">SECTION 01</div>
+        <div class="sec-title">事業所情報</div>
+        <div class="sec-of" id="sec-of-1">1 / 8</div>
+      </div>
+      <div class="sec-body">
+
+        <div class="q-block">
+          <div class="q-head">
+            <span class="q-num">Q1</span>
+            <span class="q-label">事業所の利用者数</span>
+            <span class="badge-req">必須</span>
+          </div>
+          <div class="q-script">「ご利用者は何名いらっしゃいますか？おおよそで構いません。」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">（20名未満）「小規模でご運営されているんですね。きめ細かなケアが求められる大切なお仕事ですね。」</div>
+              <div class="empathy-item">（50名以上）「多くの方をお預かりされているんですね。それだけご負担も大きいかと思います。」</div>
+            </div>
+          </div>
+          <div class="choices" id="q1-group">
+            <label class="choice" onclick="selectRadio(this,'q1')"><input type="radio" name="q1" value="20名未満"><div class="choice-mark"></div>20名未満</label>
+            <label class="choice" onclick="selectRadio(this,'q1')"><input type="radio" name="q1" value="20〜49名"><div class="choice-mark"></div>20〜49名</label>
+            <label class="choice" onclick="selectRadio(this,'q1')"><input type="radio" name="q1" value="50〜99名"><div class="choice-mark"></div>50〜99名</label>
+            <label class="choice" onclick="selectRadio(this,'q1')"><input type="radio" name="q1" value="100名以上"><div class="choice-mark"></div>100名以上</label>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head">
+            <span class="q-num">Q2</span>
+            <span class="q-label">職員数</span>
+            <span class="badge-req">必須</span>
+          </div>
+          <div class="q-script">「職員の方は何名ほどいらっしゃいますか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇名でその規模を運営されているんですね。本当に皆さんご苦労されていると思います。」</div>
+              <div class="empathy-item">「一人ひとりの業務負担を少しでも軽くできるはずのシステムで、かえってご負担をおかけしていたとしたら申し訳ございません。」</div>
+            </div>
+          </div>
+          <div class="choices" id="q2-group">
+            <label class="choice" onclick="selectRadio(this,'q2')"><input type="radio" name="q2" value="10名未満"><div class="choice-mark"></div>10名未満</label>
+            <label class="choice" onclick="selectRadio(this,'q2')"><input type="radio" name="q2" value="10〜29名"><div class="choice-mark"></div>10〜29名</label>
+            <label class="choice" onclick="selectRadio(this,'q2')"><input type="radio" name="q2" value="30〜49名"><div class="choice-mark"></div>30〜49名</label>
+            <label class="choice" onclick="selectRadio(this,'q2')"><input type="radio" name="q2" value="50名以上"><div class="choice-mark"></div>50名以上</label>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head">
+            <span class="q-num opt">Q3</span>
+            <span class="q-label">主にご利用いただいていた機能領域（複数可）</span>
+            <span class="badge-opt">任意</span>
+          </div>
+          <div class="q-script">「弊社システムでは、主にどの機能をお使いでしたか？いくつかお聞きしてもよろしいでしょうか。」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">（請求・加算）「請求・加算はミスが許されない大切な業務ですよね。そこをご利用いただいていたんですね。」</div>
+              <div class="empathy-item">（複数機能）「幅広くご活用いただいていたんですね。それだけ多くの場面でお世話になっていたにもかかわらず、ご不便をおかけしてしまったこと本当に申し訳ございませんでした。」</div>
+            </div>
+          </div>
+          <div class="choices" id="q3-group">
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q3" value="記録管理"><div class="choice-mark-sq"></div>記録管理</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q3" value="請求・加算管理"><div class="choice-mark-sq"></div>請求・加算管理</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q3" value="勤怠管理"><div class="choice-mark-sq"></div>勤怠管理</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q3" value="送迎管理"><div class="choice-mark-sq"></div>送迎管理</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q3" value="ケアプラン管理"><div class="choice-mark-sq"></div>ケアプラン管理</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q3" value="その他"><div class="choice-mark-sq"></div>その他</label>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head">
+            <span class="q-num opt">Q4</span>
+            <span class="q-label">特に負荷が高かった業務</span>
+            <span class="badge-opt">任意</span>
+          </div>
+          <div class="q-script">「日々の業務の中で、特にご負担が大きかった作業はどのようなものでしょうか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇がご負担だったんですね。それは現場の方にとって本当につらいですよね。毎日のことですからなおさらだと思います。」</div>
+              <div class="empathy-item">「そういった声をもっと早くお聞きできていれば、と感じます。大変貴重なお話をありがとうございます。」</div>
+            </div>
+          </div>
+          <textarea name="q4" placeholder="回答をメモ…"></textarea>
+        </div>
+
+      </div>
+      <div class="sec-footer">
+        <span></span>
+        <button class="btn-next" onclick="goTo(2)">次のセクションへ →</button>
+      </div>
+    </div>
+
+    <!-- ■ SECTION 2: 検討経緯 -->
+    <div class="section-card" id="section-2">
+      <div class="sec-head">
+        <div class="sec-badge">SECTION 02</div>
+        <div class="sec-title">リプレイス検討の経緯</div>
+        <div class="sec-of">2 / 8</div>
+      </div>
+      <div class="sec-body">
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num">Q5</span><span class="q-label">乗り換えを検討し始めた時期</span><span class="badge-req">必須</span></div>
+          <div class="q-script">「いつ頃から乗り換えをご検討されていましたか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">（1年以上前）「そんなに以前からご不満を抱えていらっしゃったんですね。長い間ご辛抱いただいていたんですね、申し訳ございませんでした。」</div>
+              <div class="empathy-item">（3ヶ月以内）「比較的最近のことだったんですね。何か具体的なきっかけがあったんでしょうか。」</div>
+            </div>
+          </div>
+          <div class="choices" id="q5-group">
+            <label class="choice" onclick="selectRadio(this,'q5')"><input type="radio" name="q5" value="3ヶ月以内"><div class="choice-mark"></div>3ヶ月以内</label>
+            <label class="choice" onclick="selectRadio(this,'q5')"><input type="radio" name="q5" value="3〜6ヶ月前"><div class="choice-mark"></div>3〜6ヶ月前</label>
+            <label class="choice" onclick="selectRadio(this,'q5')"><input type="radio" name="q5" value="6ヶ月〜1年前"><div class="choice-mark"></div>6ヶ月〜1年前</label>
+            <label class="choice" onclick="selectRadio(this,'q5')"><input type="radio" name="q5" value="1年以上前から"><div class="choice-mark"></div>1年以上前から</label>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num">Q6</span><span class="q-label">検討のきっかけとなった出来事</span><span class="badge-req">必須</span></div>
+          <div class="q-script">「乗り換えを考えるようになった、<em>きっかけとなった出来事</em>を教えていただけますか？トラブル、担当者変更、法改正への対応など、どんなことでも構いません。」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「そういうことがあったんですね。それはお困りになりましたね、本当に申し訳ございませんでした。」</div>
+              <div class="empathy-item">「〇〇がきっかけだったんですね。その時の現場の状況はいかがでしたか？スタッフの方はどのようにおっしゃっていましたか？（自然に深掘りへ）」</div>
+              <div class="empathy-item">（担当者変更）「担当者が変わるタイミングというのは、現場にとっても不安な時期ですよね。そこでのフォローが不十分だったのであれば、深く反省しております。」</div>
+            </div>
+          </div>
+          <textarea name="q6" style="min-height:90px" placeholder="回答をメモ…"></textarea>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q7</span><span class="q-label">意思決定の主導者</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「最終的にどなたが主導して決定されましたか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">（管理者・施設長）「責任者の方がご判断されたんですね。それだけ真剣にお考えになった結果なんですね。」</div>
+              <div class="empathy-item">（現場スタッフ主導）「現場の皆さんの声が反映された決断だったんですね。現場の方々のご意見はとても重要だと感じます。」</div>
+              <div class="empathy-item">（法人本部）「法人全体でのご判断だったんですね。それほど重要な課題として捉えていただいていたということですね。」</div>
+            </div>
+          </div>
+          <div class="choices" id="q7-group">
+            <label class="choice" onclick="selectRadio(this,'q7')"><input type="radio" name="q7" value="管理者・施設長"><div class="choice-mark"></div>管理者・施設長</label>
+            <label class="choice" onclick="selectRadio(this,'q7')"><input type="radio" name="q7" value="事務担当者"><div class="choice-mark"></div>事務担当者</label>
+            <label class="choice" onclick="selectRadio(this,'q7')"><input type="radio" name="q7" value="現場スタッフ主導"><div class="choice-mark"></div>現場スタッフ主導</label>
+            <label class="choice" onclick="selectRadio(this,'q7')"><input type="radio" name="q7" value="法人本部の判断"><div class="choice-mark"></div>法人本部の判断</label>
+            <label class="choice" onclick="selectRadio(this,'q7')"><input type="radio" name="q7" value="複数名で検討"><div class="choice-mark"></div>複数名で検討</label>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q8</span><span class="q-label">最終決定の決め手</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「最終的に乗り換えを決めた一番の決め手は何でしたか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇が決め手だったんですね。それは現場にとって本当に重要なポイントですよね。私どもがその点で期待に沿えなかったことを真摯に受け止めております。」</div>
+              <div class="empathy-item">「そのような点を重視されていたんですね。大変参考になります。ありがとうございます。」</div>
+            </div>
+          </div>
+          <textarea name="q8" placeholder="回答をメモ…"></textarea>
+        </div>
+
+      </div>
+      <div class="sec-footer">
+        <button class="btn-back" onclick="goTo(1)">← 戻る</button>
+        <button class="btn-next" onclick="goTo(3)">次のセクションへ →</button>
+      </div>
+    </div>
+
+    <!-- ■ SECTION 3: 不満・課題（最重要） -->
+    <div class="section-card" id="section-3">
+      <div class="sec-head">
+        <div class="sec-badge">SECTION 03 ★最重要</div>
+        <div class="sec-title">当社システムへの不満・課題</div>
+        <div class="sec-of">3 / 8</div>
+      </div>
+      <div class="sec-body">
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num">Q9</span><span class="q-label">当社システムで困っていた点</span><span class="badge-req">必須</span></div>
+          <div class="q-script">「弊社のシステムをお使いの中で、<em>特にお困りだった点</em>をお聞かせいただけますか？どの機能・場面で使いづらさを感じていらっしゃいましたか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例（回答を聞いた後）</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇がお困りだったんですね。それは確かに業務への影響が大きいですよね。率直にお話しいただいてありがとうございます。」</div>
+              <div class="empathy-item">「その点は私どもも課題として認識すべきでしたね。<em>もう少し詳しくお聞きしてもよろしいでしょうか？</em>（深掘りパネルを活用）」</div>
+              <div class="empathy-item">（動作が重い）「動作が重いと、業務の流れが止まってしまいますよね。現場の皆さんにとって本当にストレスだったと思います。」</div>
+              <div class="empathy-item">（機能不足）「その機能がなかったことで、手作業で補っていただいていたんでしょうか。それはご負担でしたね。」</div>
+            </div>
+          </div>
+          <textarea name="q9" style="min-height:100px" placeholder="回答をメモ…"></textarea>
+        </div>
+
+        <!-- 深掘りパネル -->
+        <div class="deepdive-panel">
+          <div class="deepdive-label">🔍 深掘りフォロー質問（話の流れで適宜使用）</div>
+          <div class="deepdive-triggers">
+            <div class="deepdive-trigger" onclick="openDeep('da')">その不満はいつ頃から感じていましたか？最近強くなりましたか？</div>
+            <div class="deepdive-trigger" onclick="openDeep('db')">現場のスタッフさんはどのようにおっしゃっていましたか？</div>
+            <div class="deepdive-trigger" onclick="openDeep('dc')">その問題はどれくらいの頻度で起きていましたか？業務への影響は？</div>
+            <div class="deepdive-trigger" onclick="openDeep('dd')">もしその問題が解決されていたら、今もご利用を続けていましたか？</div>
+          </div>
+        </div>
+
+        <div class="deepdive-input" id="da">
+          <div class="deepdive-input-label">📝 深掘り：不満の変化</div>
+          <textarea name="deep_a" placeholder="回答をメモ…"></textarea>
+        </div>
+        <div class="deepdive-input" id="db">
+          <div class="deepdive-input-label">📝 深掘り：現場スタッフの声</div>
+          <textarea name="deep_b" placeholder="回答をメモ…"></textarea>
+        </div>
+        <div class="deepdive-input" id="dc">
+          <div class="deepdive-input-label">📝 深掘り：問題の頻度・影響</div>
+          <textarea name="deep_c" placeholder="回答をメモ…"></textarea>
+        </div>
+        <div class="deepdive-input" id="dd">
+          <div class="deepdive-input-label">📝 深掘り：もし解決されていたら</div>
+          <textarea name="deep_d" placeholder="回答をメモ…"></textarea>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num">Q10</span><span class="q-label">最も大きかった離脱理由</span><span class="badge-req">必須</span></div>
+          <div class="q-script">「いくつかお話しいただいた中で、<em>一番大きかった理由</em>はどれになりますか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇が最も大きな理由だったんですね。それほどご不満を感じさせてしまっていたこと、深くお詫び申し上げます。」</div>
+              <div class="empathy-item">（価格）「コストパフォーマンスの面でご期待に沿えなかったんですね。それだけの価値を感じていただけていなかったということですよね。」</div>
+              <div class="empathy-item">（法改正対応）「法改正への対応が遅れることは現場に直接影響しますもんね。それは本当に申し訳ございませんでした。」</div>
+            </div>
+          </div>
+          <div class="choices" id="q10-group">
+            <label class="choice" onclick="selectRadio(this,'q10')"><input type="radio" name="q10" value="機能不足・未対応機能"><div class="choice-mark"></div>機能不足・未対応機能</label>
+            <label class="choice" onclick="selectRadio(this,'q10')"><input type="radio" name="q10" value="操作性・使いにくさ"><div class="choice-mark"></div>操作性・使いにくさ</label>
+            <label class="choice" onclick="selectRadio(this,'q10')"><input type="radio" name="q10" value="価格・コストパフォーマンス"><div class="choice-mark"></div>価格・コストパフォーマンス</label>
+            <label class="choice" onclick="selectRadio(this,'q10')"><input type="radio" name="q10" value="サポート対応の質"><div class="choice-mark"></div>サポート対応の質</label>
+            <label class="choice" onclick="selectRadio(this,'q10')"><input type="radio" name="q10" value="法改正・制度変更への対応速度"><div class="choice-mark"></div>法改正・制度変更への対応速度</label>
+            <label class="choice" onclick="selectRadio(this,'q10')"><input type="radio" name="q10" value="動作速度・安定性"><div class="choice-mark"></div>動作速度・安定性</label>
+            <label class="choice" onclick="selectRadio(this,'q10')"><input type="radio" name="q10" value="その他"><div class="choice-mark"></div>その他</label>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q11</span><span class="q-label">1つだけ改善できるとしたら何を望みますか？</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「もし弊社が1つだけ改善できるとしたら、何を一番に直してほしかったですか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇ですね。それが改善されていれば、今もご一緒できていたかもしれないということですよね。本当に大切なご意見をありがとうございます。」</div>
+              <div class="empathy-item">「そのご要望は必ず開発チームに届けます。このような声があったからこそ、私どもも改善できると信じています。」</div>
+            </div>
+          </div>
+          <textarea name="q11" placeholder="回答をメモ…"></textarea>
+        </div>
+
+      </div>
+      <div class="sec-footer">
+        <button class="btn-back" onclick="goTo(2)">← 戻る</button>
+        <button class="btn-next" onclick="goTo(4)">次のセクションへ →</button>
+      </div>
+    </div>
+
+    <!-- ■ SECTION 4: 乗り換え先 -->
+    <div class="section-card" id="section-4">
+      <div class="sec-head">
+        <div class="sec-badge">SECTION 04</div>
+        <div class="sec-title">乗り換え先・競合システムの評価</div>
+        <div class="sec-of">4 / 8</div>
+      </div>
+      <div class="sec-body">
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num">Q11a</span><span class="q-label">乗り換え先のメーカー・製品</span><span class="badge-req">必須</span></div>
+          <div class="q-script">「新しく導入されたシステムはどちらのものでしょうか？差し支えなければ教えていただけますか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇社さんのシステムを選ばれたんですね。よく耳にするシステムで、ご導入されたんですね。」</div>
+              <div class="empathy-item">「差し支えなければ、導入後の使い勝手はいかがですか？（次の設問につなげる）」</div>
+            </div>
+          </div>
+          <div class="vendor-row">
+            <span class="vendor-label">会社名</span>
+            <select id="select-vendor" name="q11a_vendor" onchange="onVendorChange()">
+              <option value="">── 会社名を選択 ──</option>
+            </select>
+          </div>
+          <div class="vendor-row">
+            <span class="vendor-label">製品名</span>
+            <select id="select-product" name="q11a_product" disabled>
+              <option value="">── 先に会社名を選択 ──</option>
+            </select>
+          </div>
+          <div id="vendor-other-wrap" style="display:none; margin-top:8px">
+            <input type="text" name="q11a_other" id="vendor-other-input" placeholder="会社名・製品名を入力…">
+          </div>
+          <div id="vendor-confirmed"></div>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num">Q12</span><span class="q-label">競合システムに乗り換えた主な理由（複数可）</span><span class="badge-req">必須</span></div>
+          <div class="q-script">「そちらのシステムを選んだ決め手はどのような点でしたか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇の点が決め手だったんですね。それはまさに現場が求めていたものですよね。私どもがその点で差をつけられていたということは、真摯に受け止めます。」</div>
+              <div class="empathy-item">（操作性）「操作のしやすさは、毎日使うものだからこそ大事ですよね。スタッフさんの負担軽減にもつながりますし。」</div>
+            </div>
+          </div>
+          <div class="choices" id="q12-group">
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q12" value="機能が豊富・充実"><div class="choice-mark-sq"></div>機能が豊富・充実</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q12" value="操作が簡単・直感的"><div class="choice-mark-sq"></div>操作が簡単・直感的</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q12" value="価格が安い"><div class="choice-mark-sq"></div>価格が安い</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q12" value="サポートが手厚い"><div class="choice-mark-sq"></div>サポートが手厚い</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q12" value="クラウド対応・モバイル対応"><div class="choice-mark-sq"></div>クラウド対応・モバイル対応</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q12" value="他社との連携がしやすい"><div class="choice-mark-sq"></div>他社との連携がしやすい</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q12" value="評判・口コミが良い"><div class="choice-mark-sq"></div>評判・口コミが良い</label>
+            <label class="choice" onclick="selectCheckbox(this)"><input type="checkbox" name="q12" value="その他"><div class="choice-mark-sq"></div>その他</label>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q13</span><span class="q-label">当社にはなく競合にあった機能・特長</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「弊社にはなくて、そちらのシステムにあった機能や特長はどのようなものでしたか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇はたしかに現場で必要な機能ですよね。それが弊社になかったことは、大きな差になっていたんですね。」</div>
+              <div class="empathy-item">「その点は私どもの開発の優先度として、ぜひ検討してほしいと感じます。貴重な情報をありがとうございます。」</div>
+            </div>
+          </div>
+          <textarea name="q13" placeholder="回答をメモ…"></textarea>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q14</span><span class="q-label">当社の方が優れていると感じた点</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「逆に、弊社の方が良かったと感じていた点はありましたか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「それはありがとうございます。〇〇の点は評価いただいていたんですね。そのような点もしっかり守りながら、改善していきたいと思います。」</div>
+              <div class="empathy-item">「そういった良い点もあったにもかかわらず、総合的にご判断いただいたということですよね。本当に勉強になります。」</div>
+            </div>
+          </div>
+          <textarea name="q14" placeholder="回答をメモ…"></textarea>
+        </div>
+
+      </div>
+      <div class="sec-footer">
+        <button class="btn-back" onclick="goTo(3)">← 戻る</button>
+        <button class="btn-next" onclick="goTo(5)">次のセクションへ →</button>
+      </div>
+    </div>
+
+    <!-- ■ SECTION 5: 価格 -->
+    <div class="section-card" id="section-5">
+      <div class="sec-head">
+        <div class="sec-badge">SECTION 05</div>
+        <div class="sec-title">価格・コストに関する評価</div>
+        <div class="sec-of">5 / 8</div>
+      </div>
+      <div class="sec-body">
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num">Q15</span><span class="q-label">当社の価格設定についての印象</span><span class="badge-req">必須</span></div>
+          <div class="q-script">「弊社の料金についてはどのようにお感じでしたか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">（高すぎる）「価格と機能・サポートのバランスが取れていなかったということですよね。それは厳しいご指摘ですが、非常に重要なご意見です。」</div>
+              <div class="empathy-item">（やや高い）「少しご負担に感じていらっしゃったんですね。それに見合う価値をお届けできていなかったとしたら申し訳ございませんでした。」</div>
+              <div class="empathy-item">（適正）「適正とお感じいただいていたんですね。それでも乗り換えを決めていただいたということは、他の部分での課題が大きかったということですよね。」</div>
+            </div>
+          </div>
+          <div class="choices" id="q15-group">
+            <label class="choice" onclick="selectRadio(this,'q15')"><input type="radio" name="q15" value="高すぎる（価値に見合わない）"><div class="choice-mark"></div>高すぎる（価値に見合わない）</label>
+            <label class="choice" onclick="selectRadio(this,'q15')"><input type="radio" name="q15" value="やや高い"><div class="choice-mark"></div>やや高い</label>
+            <label class="choice" onclick="selectRadio(this,'q15')"><input type="radio" name="q15" value="適正だと感じていた"><div class="choice-mark"></div>適正だと感じていた</label>
+            <label class="choice" onclick="selectRadio(this,'q15')"><input type="radio" name="q15" value="安いと感じていた"><div class="choice-mark"></div>安いと感じていた</label>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num">Q16</span><span class="q-label">機能・サポート・使いやすさの総合満足度（1〜5）</span><span class="badge-req">必須</span></div>
+          <div class="q-script">「価格を除いた機能やサポート・使い勝手の総合的な満足度を、<em>1〜5の5段階</em>でお聞かせいただけますか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">（1〜2）「〇点ですね。それほどご不満をお感じになっていたとは、改めて申し訳ございませんでした。どの点が特に低かったでしょうか。」</div>
+              <div class="empathy-item">（3）「3点ですね。可もなく不可もなく、という感じだったでしょうか。もう少し上を目指せていれば、継続していただけたかもしれないですね。」</div>
+              <div class="empathy-item">（4〜5）「〇点も付けていただけていたんですね。それでも乗り換えを決断されたということは、別の決定的な理由があったということですよね。」</div>
+            </div>
+          </div>
+          <div class="scale-wrap">
+            <div class="scale-track" id="scale-q16">
+              <button class="scale-btn" onclick="setScale('q16',1,this)">1</button>
+              <button class="scale-btn" onclick="setScale('q16',2,this)">2</button>
+              <button class="scale-btn" onclick="setScale('q16',3,this)">3</button>
+              <button class="scale-btn" onclick="setScale('q16',4,this)">4</button>
+              <button class="scale-btn" onclick="setScale('q16',5,this)">5</button>
+            </div>
+            <div class="scale-labels"><span>1＝非常に不満</span><span>5＝非常に満足</span></div>
+          </div>
+          <input type="hidden" name="q16" id="q16-val">
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q17</span><span class="q-label">価格についての補足・ご意見</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「価格について、他に何かお感じになっていたことはありますか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇とのことですね。費用対効果という視点でのご意見、しっかり受け止めます。ありがとうございます。」</div>
+            </div>
+          </div>
+          <textarea name="q17" placeholder="回答をメモ…"></textarea>
+        </div>
+
+      </div>
+      <div class="sec-footer">
+        <button class="btn-back" onclick="goTo(4)">← 戻る</button>
+        <button class="btn-next" onclick="goTo(6)">次のセクションへ →</button>
+      </div>
+    </div>
+
+    <!-- ■ SECTION 6: サポート -->
+    <div class="section-card" id="section-6">
+      <div class="sec-head">
+        <div class="sec-badge">SECTION 06</div>
+        <div class="sec-title">サポート・運用面の評価</div>
+        <div class="sec-of">6 / 8</div>
+      </div>
+      <div class="sec-body">
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num">Q18</span><span class="q-label">問い合わせ対応のスピード（1〜5）</span><span class="badge-req">必須</span></div>
+          <div class="q-script">「弊社のサポートへお問い合わせいただいた際の<em>対応の速さ</em>はいかがでしたか？1〜5でお聞かせください。」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">（1〜2）「対応が遅くてご不便をおかけしていたんですね。現場で困っている時に素早く対応できないのは本当に申し訳ございませんでした。」</div>
+              <div class="empathy-item">（4〜5）「スピードについてはご評価いただけていたんですね。それはありがとうございます。」</div>
+            </div>
+          </div>
+          <div class="scale-wrap">
+            <div class="scale-track" id="scale-q18">
+              <button class="scale-btn" onclick="setScale('q18',1,this)">1</button>
+              <button class="scale-btn" onclick="setScale('q18',2,this)">2</button>
+              <button class="scale-btn" onclick="setScale('q18',3,this)">3</button>
+              <button class="scale-btn" onclick="setScale('q18',4,this)">4</button>
+              <button class="scale-btn" onclick="setScale('q18',5,this)">5</button>
+            </div>
+            <div class="scale-labels"><span>1＝非常に遅い</span><span>5＝非常に速い</span></div>
+          </div>
+          <input type="hidden" name="q18" id="q18-val">
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num">Q19</span><span class="q-label">問い合わせ対応の質（1〜5）</span><span class="badge-req">必須</span></div>
+          <div class="q-script">「対応の<em>内容や質</em>についてはいかがでしたか？同じく1〜5でお聞かせください。」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">（1〜2）「対応の内容にもご不満があったんですね。問題が解決しないまま放置してしまっていたとしたら、本当に申し訳ございません。」</div>
+              <div class="empathy-item">（4〜5）「担当者の対応はご評価いただけていたんですね。スタッフも励みになると思います。ありがとうございます。」</div>
+            </div>
+          </div>
+          <div class="scale-wrap">
+            <div class="scale-track" id="scale-q19">
+              <button class="scale-btn" onclick="setScale('q19',1,this)">1</button>
+              <button class="scale-btn" onclick="setScale('q19',2,this)">2</button>
+              <button class="scale-btn" onclick="setScale('q19',3,this)">3</button>
+              <button class="scale-btn" onclick="setScale('q19',4,this)">4</button>
+              <button class="scale-btn" onclick="setScale('q19',5,this)">5</button>
+            </div>
+            <div class="scale-labels"><span>1＝非常に不満</span><span>5＝非常に満足</span></div>
+          </div>
+          <input type="hidden" name="q19" id="q19-val">
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q20</span><span class="q-label">マニュアル・研修のわかりやすさ</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「マニュアルや研修についてはいかがでしたか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">（分かりにくかった）「マニュアルが分かりにくかったんですね。慣れない方でもすぐに使えるようにするのが私どもの役割なのに、至らなかったですね。」</div>
+              <div class="empathy-item">（ほとんど使わなかった）「あまりご活用いただけなかったんですね。必要な時に役立てていただけるものでなければいけませんね。」</div>
+            </div>
+          </div>
+          <div class="choices" id="q20-group">
+            <label class="choice" onclick="selectRadio(this,'q20')"><input type="radio" name="q20" value="とても分かりやすかった"><div class="choice-mark"></div>とても分かりやすかった</label>
+            <label class="choice" onclick="selectRadio(this,'q20')"><input type="radio" name="q20" value="まあまあ分かりやすかった"><div class="choice-mark"></div>まあまあ分かりやすかった</label>
+            <label class="choice" onclick="selectRadio(this,'q20')"><input type="radio" name="q20" value="やや分かりにくかった"><div class="choice-mark"></div>やや分かりにくかった</label>
+            <label class="choice" onclick="selectRadio(this,'q20')"><input type="radio" name="q20" value="非常に分かりにくかった"><div class="choice-mark"></div>非常に分かりにくかった</label>
+            <label class="choice" onclick="selectRadio(this,'q20')"><input type="radio" name="q20" value="ほとんど使わなかった"><div class="choice-mark"></div>ほとんど使わなかった</label>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q21</span><span class="q-label">サポート・担当者への補足コメント</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「サポート全般について、他に気になっていた点や担当者への印象などがあればお聞かせください。」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇のご意見をありがとうございます。サポートは私どもにとって最も大切な部分の一つですので、必ず改善につなげます。」</div>
+              <div class="empathy-item">（担当者を褒めていただいた場合）「担当者へのお心遣いのお言葉、本人にも必ず伝えます。本当にありがとうございます。」</div>
+            </div>
+          </div>
+          <textarea name="q21" placeholder="回答をメモ…"></textarea>
+        </div>
+
+      </div>
+      <div class="sec-footer">
+        <button class="btn-back" onclick="goTo(5)">← 戻る</button>
+        <button class="btn-next" onclick="goTo(7)">次のセクションへ →</button>
+      </div>
+    </div>
+
+    <!-- ■ SECTION 7: 未来・要望 -->
+    <div class="section-card" id="section-7">
+      <div class="sec-head">
+        <div class="sec-badge">SECTION 07</div>
+        <div class="sec-title">今後の期待・要望</div>
+        <div class="sec-of">7 / 8</div>
+      </div>
+      <div class="sec-body">
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q22</span><span class="q-label">今後の業界変化でシステムに必要になる機能</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「今後の福祉業界の変化を見据えたとき、システムに<em>必要になると思う機能</em>はどのようなものだとお考えですか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇ですね。業界の最前線にいらっしゃる方のご意見は本当に参考になります。まさにそういった視点が私どもには必要だと感じます。」</div>
+              <div class="empathy-item">「現場にいらっしゃるからこそ見えてくる課題がありますよね。大変貴重なお話をありがとうございます。」</div>
+            </div>
+          </div>
+          <textarea name="q22" placeholder="回答をメモ…"></textarea>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q23</span><span class="q-label">理想の業務フロー</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「理想の業務環境・フローについて、どのようなイメージをお持ちですか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇というイメージをお持ちなんですね。その実現のために、私どものシステムがもっとお役に立てるよう取り組んでまいります。」</div>
+              <div class="empathy-item">「そういう姿を目指されているんですね。スタッフの方々の働きやすさを大切にされているのが伝わります。」</div>
+            </div>
+          </div>
+          <textarea name="q23" placeholder="回答をメモ…"></textarea>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num">Q24</span><span class="q-label">当社への再契約の可能性</span><span class="badge-req">必須</span></div>
+          <div class="q-script">「最後にお聞きしたいのですが、もし弊社が改善を重ねた場合、<em>将来的に再度ご検討いただける可能性</em>はございますか？」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">（ある）「ありがとうございます。そのお言葉を励みに、必ず改善してまいります。またご縁がいただけるよう精一杯取り組みます。」</div>
+              <div class="empathy-item">（わからない）「そうですよね。今すぐとはいかなくとも、改善した際にはぜひまたご検討いただければ幸いです。」</div>
+              <div class="empathy-item">（難しい・ない）「そのようなご意見も率直に教えていただいて、ありがとうございます。そのご判断に至るまで、多くのご不満をおかけしてしまったということですよね。真摯に受け止めます。」</div>
+            </div>
+          </div>
+          <div class="choices" id="q24-group">
+            <label class="choice" onclick="selectRadio(this,'q24')"><input type="radio" name="q24" value="ある（条件次第で検討できる）"><div class="choice-mark"></div>ある（条件次第で検討できる）</label>
+            <label class="choice" onclick="selectRadio(this,'q24')"><input type="radio" name="q24" value="わからない"><div class="choice-mark"></div>わからない</label>
+            <label class="choice" onclick="selectRadio(this,'q24')"><input type="radio" name="q24" value="現時点では難しい"><div class="choice-mark"></div>現時点では難しい</label>
+            <label class="choice" onclick="selectRadio(this,'q24')"><input type="radio" name="q24" value="戻ることはない"><div class="choice-mark"></div>戻ることはない</label>
+          </div>
+        </div>
+
+        <div id="reconsider-block" style="display:none">
+          <div class="q-block">
+            <div class="q-head"><span class="q-num opt">Q24-1</span><span class="q-label">再契約を検討するための条件・改善点</span><span class="badge-opt">任意</span></div>
+            <div class="q-script">「どのような改善があればご検討いただけそうですか？具体的に教えていただけますか？」</div>
+            <textarea name="q24_1" placeholder="回答をメモ…"></textarea>
+          </div>
+        </div>
+
+      </div>
+      <div class="sec-footer">
+        <button class="btn-back" onclick="goTo(6)">← 戻る</button>
+        <button class="btn-next" onclick="goTo(8)">次のセクションへ →</button>
+      </div>
+    </div>
+
+    <!-- ■ SECTION 8: 自由回答 -->
+    <div class="section-card" id="section-8">
+      <div class="sec-head">
+        <div class="sec-badge">SECTION 08</div>
+        <div class="sec-title">率直なご意見・クロージング</div>
+        <div class="sec-of">8 / 8</div>
+      </div>
+      <div class="sec-body">
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q25</span><span class="q-label">その他、気になっていた点・言いにくかったこと</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「ここまでお話しいただいた内容以外で、<em>気になっていたことや言いにくかったこと</em>など、なんでも構いませんのでお聞かせいただけますか？改善のために非常に参考になります。」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「おっしゃっていただいてありがとうございます。そのような率直なご意見が、私どもには一番の財産です。」</div>
+              <div class="empathy-item">「言いにくいことをお話しいただいたこと、本当に感謝します。こういった声があるからこそ、成長できると感じています。」</div>
+            </div>
+          </div>
+          <textarea name="q25" style="min-height:100px" placeholder="回答をメモ…"></textarea>
+        </div>
+
+        <div class="q-block">
+          <div class="q-head"><span class="q-num opt">Q26</span><span class="q-label">当社スタッフへのメッセージ</span><span class="badge-opt">任意</span></div>
+          <div class="q-script">「最後に、弊社スタッフへのメッセージや要望などがあればぜひお聞かせください。」</div>
+          <div class="empathy-box">
+            <div class="empathy-label">💬 共感返しの例</div>
+            <div class="empathy-items">
+              <div class="empathy-item">「〇〇というお言葉、スタッフ一同に必ず伝えます。本当にありがとうございます。」</div>
+              <div class="empathy-item">（温かいメッセージをいただいた場合）「そのようなお言葉をいただけるとは思っておらず、大変嬉しく思います。ご縁をいただけたことへの感謝を忘れず、さらに改善してまいります。」</div>
+            </div>
+          </div>
+          <textarea name="q26" placeholder="回答をメモ…"></textarea>
+        </div>
+
+        <div class="script-box" style="margin-bottom:20px">
+          <div class="script-label">📞 クロージングスクリプト（読み上げ用）</div>
+          <div class="script-text">「本日は大変お忙しい中、<em>貴重なお時間と率直なご意見</em>をいただきまして、誠にありがとうございました。いただいたご意見は、今後の改善に真剣に活かしてまいります。またご縁があればぜひよろしくお願いいたします。」</div>
+        </div>
+
+      </div>
+      <div class="sec-footer">
+        <button class="btn-back" onclick="goTo(7)">← 戻る</button>
+        <button class="btn-next btn-submit" onclick="submitInterview()">✓ 記録を保存する</button>
+      </div>
+    </div>
+
+    <!-- ■ 完了画面 -->
+    <div id="done-screen">
+      <div class="done-icon">✓</div>
+      <div class="done-title">記録の保存が完了しました</div>
+      <p class="done-sub">ヒアリング内容をExcelに追記しました。<br>お疲れさまでした。</p>
+      <div class="done-summary" id="done-summary">
+        <h4>📊 今回のヒアリング サマリー</h4>
+        <div id="summary-entries"></div>
+      </div>
+      <button class="btn-new" onclick="location.reload()">
+        ＋ 次のインタビューを開始
+      </button>
+    </div>
+
+  </main>
+
+  <!-- ── サイドバー ── -->
+  <aside class="sidebar">
+
+    <!-- 通話タイマー -->
+    <div class="side-card">
+      <div class="side-card-title">⏱ 通話タイマー</div>
+      <div class="call-timer" id="call-timer">00:00</div>
+      <div class="call-btns">
+        <button class="call-btn start" id="btn-timer-start" onclick="timerStart()">開始</button>
+        <button class="call-btn stop"  id="btn-timer-stop"  onclick="timerStop()" style="display:none">停止</button>
+        <button class="call-btn reset" onclick="timerReset()">リセット</button>
+      </div>
+    </div>
+
+    <!-- 進捗 -->
+    <div class="side-card">
+      <div class="side-card-title">📋 進捗状況</div>
+      <div class="progress-summary">
+        <div class="ps-row"><span class="ps-label">現在のセクション</span><span class="ps-val" id="ps-sec">−</span></div>
+        <div class="ps-row"><span class="ps-label">完了セクション</span><span class="ps-val green" id="ps-done">0 / 8</span></div>
+        <div class="ps-row"><span class="ps-label">経過時間</span><span class="ps-val" id="ps-elapsed">00:00</span></div>
+      </div>
+    </div>
+
+    <!-- 担当メモ -->
+    <div class="side-card">
+      <div class="side-card-title">📝 担当者メモ（保存されません）</div>
+      <textarea class="side-memo" placeholder="電話中の気づき、相手の雰囲気、補足情報など自由にメモ…"></textarea>
+    </div>
+
+    <!-- 注意事項 -->
+    <div class="side-card" style="background:var(--amber-pale); border-color:#fcd34d;">
+      <div class="side-card-title" style="color:var(--amber)">⚠ インタビュー時の注意</div>
+      <ul style="font-size:11px; color:var(--ink-mid); padding-left:14px; line-height:1.9; list-style:disc;">
+        <li>「営業ではない」ことを最初に伝える</li>
+        <li>否定・反論はせず傾聴に徹する</li>
+        <li>スクリプトは状況に応じて柔軟に</li>
+        <li>深掘りは話が弾んだ時だけでOK</li>
+        <li>送信前にExcelを閉じておく</li>
+      </ul>
+    </div>
+
+  </aside>
+</div>
+
+<script>
+  const TOTAL = 8;
+  let currentSection = 0;
+
+  // ── 時計
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('hdr-clock').textContent =
+      now.toTimeString().slice(0,8);
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ── 通話タイマー
+  let timerSec = 0, timerInterval = null;
+  function timerStart() {
+    if (timerInterval) return;
+    timerInterval = setInterval(() => {
+      timerSec++;
+      const m = String(Math.floor(timerSec/60)).padStart(2,'0');
+      const s = String(timerSec%60).padStart(2,'0');
+      document.getElementById('call-timer').textContent = m+':'+s;
+      document.getElementById('ps-elapsed').textContent = m+':'+s;
+    }, 1000);
+    document.getElementById('btn-timer-start').style.display = 'none';
+    document.getElementById('btn-timer-stop').style.display  = 'flex';
+  }
+  function timerStop() {
+    clearInterval(timerInterval); timerInterval = null;
+    document.getElementById('btn-timer-start').style.display = 'flex';
+    document.getElementById('btn-timer-stop').style.display  = 'none';
+  }
+  function timerReset() {
+    timerStop(); timerSec = 0;
+    document.getElementById('call-timer').textContent  = '00:00';
+    document.getElementById('ps-elapsed').textContent  = '00:00';
+  }
+
+  // ── 開始
+  function startInterview() {
+    document.getElementById('start-screen').style.display = 'none';
+    goTo(1);
+  }
+
+  // ── セクション遷移
+  function goTo(n) {
+    if (currentSection > 0) {
+      document.getElementById('section-'+currentSection).classList.remove('active');
+      const prev = document.querySelector(`.step-item[data-sec="${currentSection}"]`);
+      if (prev) { prev.classList.remove('active'); prev.classList.add('done'); }
+    }
+    currentSection = n;
+    const card = document.getElementById('section-'+n);
+    if (card) { card.classList.add('active'); }
+    const cur = document.querySelector(`.step-item[data-sec="${n}"]`);
+    if (cur) { cur.classList.add('active'); }
+
+    const pct = Math.round(((n-1)/TOTAL)*100);
+    document.getElementById('pg-fill').style.width = pct+'%';
+    document.getElementById('hdr-counter').textContent = n+' / '+TOTAL;
+    document.getElementById('ps-sec').textContent  = 'セクション '+n;
+    document.getElementById('ps-done').textContent = (n-1)+' / '+TOTAL;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── ラジオ選択
+  function selectRadio(el, name) {
+    setTimeout(() => {
+      document.querySelectorAll(`#${name}-group .choice`).forEach(l => {
+        const inp = l.querySelector('input');
+        l.classList.toggle('selected', inp && inp.checked);
+      });
+      const checked = document.querySelector(`#${name}-group input:checked`);
+      if (checked) saveField(name, checked.value);
+      if (name === 'q24') {
+        const val = checked ? checked.value : '';
+        document.getElementById('reconsider-block').style.display =
+          (val==='ある（条件次第で検討できる）'||val==='わからない') ? 'block' : 'none';
+      }
+    }, 0);
+  }
+
+  // ── チェックボックス
+  function selectCheckbox(el) {
+    setTimeout(() => {
+      const input = el.querySelector('input');
+      const checked = input && input.checked;
+      el.classList.toggle('selected', checked);
+      if (input) saveCheckbox(input.name, input.value, checked);
+    }, 0);
+  }
+
+  // ── スケール
+  function setScale(name, val, btn) {
+    document.getElementById('scale-'+name).querySelectorAll('.scale-btn')
+      .forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(name+'-val').value = val;
+    saveField(name, String(val));
+  }
+
+  // ── 深掘り開閉
+  function openDeep(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('open');
+  }
+
+  // ── データ収集
+  // JS変数 answerStore に常時保存し、DOM依存を排除する
+  const answerStore = {};
+
+  function saveField(name, value) {
+    if (!name) return;
+    answerStore[name] = value;
+  }
+
+  function saveCheckbox(name, value, checked) {
+    if (!name) return;
+    if (!answerStore[name]) answerStore[name] = [];
+    if (!Array.isArray(answerStore[name])) answerStore[name] = [];
+    if (checked) {
+      if (!answerStore[name].includes(value)) answerStore[name].push(value);
+    } else {
+      answerStore[name] = answerStore[name].filter(v => v !== value);
+    }
+  }
+
+  function gatherData() {
+    const data = { ...answerStore };
+
+    // チェックボックスは配列→カンマ区切り文字列に変換
+    Object.keys(data).forEach(k => {
+      if (Array.isArray(data[k])) {
+        data[k] = data[k].join(', ');
+      }
+    });
+
+    // 担当者情報（DOM直読みで問題ない）
+    data['_interviewer']    = document.getElementById('interviewer-name').value || '';
+    data['_interview_date'] = document.getElementById('interview-date').value   || '';
+    data['_company']        = document.getElementById('company-name').value     || '';
+
+    // 空文字キーを除去
+    Object.keys(data).forEach(k => {
+      if (data[k] === '' || data[k] === null || data[k] === undefined) delete data[k];
+    });
+
+    return data;
+  }
+
+  // ── 送信
+  async function submitInterview() {
+    const btn = document.querySelector('.btn-submit');
+    btn.disabled = true;
+    btn.textContent = '保存中…';
+
+    const data = gatherData();
+
+    // 送信直前にデータ内容をアラートで確認できるようにする（デバッグ用）
+    // console.log('送信データ:', JSON.stringify(data, null, 2));
+
+    let seqNo = null;
+    try {
+      const res = await fetch('/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText}`);
+      }
+      const json = await res.json();
+      if (json.status === 'ok') {
+        seqNo = json.seq_no;
+      } else {
+        throw new Error(json.message || '不明なエラー');
+      }
+    } catch(e) {
+      // エラーを画面に表示
+      btn.disabled = false;
+      btn.textContent = '✓ 記録を保存する';
+      alert('送信エラーが発生しました。\n\nエラー内容：' + e.message + '\n\n・サーバーが起動していますか？\n・Excelファイルを開いたままにしていませんか？');
+      return;
+    }
+
+    // サマリー
+    const entries = document.getElementById('summary-entries');
+    entries.innerHTML = '';
+    if (seqNo) {
+      const d = document.createElement('div');
+      d.className = 'done-entry';
+      d.innerHTML = `<span class="done-entry-label">記録 No.</span><span class="done-entry-value" style="color:var(--green);font-size:16px">No.${seqNo}</span>`;
+      entries.appendChild(d);
+    }
+    const summaryMap = {
+      '_company':'相手先事業所', 'q1':'利用者数', 'q2':'職員数',
+      'q5':'検討開始時期', 'q10':'最大の離脱理由',
+      'q11a_vendor':'乗り換え先', 'q15':'価格評価',
+      'q16':'総合満足度', 'q24':'再契約可能性'
+    };
+    Object.entries(summaryMap).forEach(([key, label]) => {
+      if (data[key]) {
+        const d = document.createElement('div');
+        d.className = 'done-entry';
+        d.innerHTML = `<span class="done-entry-label">${label}</span><span class="done-entry-value">${String(data[key]).slice(0,50)}${String(data[key]).length>50?'…':''}</span>`;
+        entries.appendChild(d);
+      }
+    });
+
+    document.getElementById('section-8').classList.remove('active');
+    document.getElementById('pg-fill').style.width = '100%';
+    document.getElementById('done-screen').style.display = 'block';
+    document.querySelector('.step-item[data-sec="8"]').classList.remove('active');
+    document.querySelector('.step-item[data-sec="8"]').classList.add('done');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── ベンダーデータ
+  const VENDOR_DATA = [
+    { company: "株式会社アール・シー・エス", products: ["Rely（リライ）"] },
+    { company: "アトラス情報サービス株式会社", products: ["介護エイド", "SmileCompass"] },
+    { company: "株式会社アポロシステム", products: ["at home看護Mobile"] },
+    { company: "株式会社eWeLL", products: ["訪問看護専用 電子カルテ「iBow（アイボウ）」"] },
+    { company: "株式会社EMシステムズ", products: ["すこやかサン", "MAPs for NURSING CARE"] },
+    { company: "株式会社インタートラスト", products: ["まもる君クラウド"] },
+    { company: "株式会社インフォ・テック", products: ["介五郎（介護保険版）"] },
+    { company: "株式会社内田洋行", products: ["絆Core高齢者介護システム"] },
+    { company: "エーケービジネス株式会社", products: ["トータル社会福祉システム「希望」PLUSⅡ"] },
+    { company: "株式会社エースシステム", products: ["ＳＭＡＲＴれん太"] },
+    { company: "株式会社エス・エム・エス", products: ["カイポケ"] },
+    { company: "ＳＯＴシステムコミュニティ株式会社", products: ["地域包括ケアシステム Attend"] },
+    { company: "NCS&A株式会社", products: ["SWATplus"] },
+    { company: "エヌ・デーソフトウェア株式会社", products: ["ほのぼのNEXT", "地域包括支援センターシステム"] },
+    { company: "株式会社エフトス", products: ["介護記録システムFTCare-i"] },
+    { company: "株式会社エフワン", products: ["ケアマネっ子"] },
+    { company: "株式会社エムエスシー", products: ["らくらくケアストーリー"] },
+    { company: "岡谷システム株式会社", products: ["トリケアトプス"] },
+    { company: "岡山中央システムズ株式会社", products: ["福祉の玉手箱"] },
+    { company: "株式会社カーネル", products: ["えがおシリーズ"] },
+    { company: "株式会社カナミックネットワーク", products: ["カナミッククラウドサービス"] },
+    { company: "株式会社キャロッツシステム", products: ["ケアキャロッツ"] },
+    { company: "株式会社協同測量社", products: ["介護システム"] },
+    { company: "株式会社グッドツリー", products: ["ケア樹"] },
+    { company: "株式会社ケアコネクトジャパン", products: ["CAREKARTE"] },
+    { company: "国際マイコンサービス株式会社", products: ["スグレポート"] },
+    { company: "株式会社コンダクト", products: ["FlowersNEXT"] },
+    { company: "サンテン株式会社", products: ["エスクラウド"] },
+    { company: "株式会社システムツー・ワン", products: ["リンケア21訪問", "リンケア21YK-S"] },
+    { company: "有限会社システムプラネット", products: ["楽々ケアクラウド"] },
+    { company: "住電通信エンジニアリング株式会社", products: ["ケアタイム"] },
+    { company: "セントワークス株式会社", products: ["SuisuiRemon"] },
+    { company: "株式会社ソフトウェア・サービス", products: ["介護システム「楓」"] },
+    { company: "株式会社電算", products: ["Reams"] },
+    { company: "ダンソフトウエア株式会社", products: ["介護保険総合システム", "地域包括ケア支援システム"] },
+    { company: "株式会社テクノプロジェクト", products: ["CareWORKS21"] },
+    { company: "株式会社東経システム", products: ["福祉見聞録"] },
+    { company: "株式会社ナビテック", products: ["ナビケアPlus"] },
+    { company: "ニップクケアサービス株式会社", products: ["楽すけ"] },
+    { company: "日本医師会ORCA管理機構株式会社", products: ["WebQKANクラウド版"] },
+    { company: "株式会社日本ケアコミュニケーションズ", products: ["Canbill Neo", "ほのぼのmini2", "ケアマネくん"] },
+    { company: "株式会社日本コンピュータコンサルタント", products: ["介舟ファミリー"] },
+    { company: "株式会社ノエシス", products: ["介護業務支援ソフト「ケアマザー」"] },
+    { company: "株式会社ハイテックシステムズ", products: ["福祉用具トータル管理システム（ケアレンツ）"] },
+    { company: "株式会社パシフィックシステム", products: ["社会福祉法人システム"] },
+    { company: "株式会社ハローシステム", products: ["楽にネット"] },
+    { company: "株式会社ビーシステム", products: ["ファーストケア"] },
+    { company: "株式会社日立システムズ", products: ["福祉の森FUTURE"] },
+    { company: "株式会社ファティマ", products: ["Ｑｕｉｃｋけあ"] },
+    { company: "株式会社フォーエヴァー", products: ["ゆう!ケア"] },
+    { company: "富士通Japan株式会社", products: ["HOPE LifeMark WINCARE"] },
+    { company: "株式会社プラスワン", products: ["スマイルワン"] },
+    { company: "プラスワンソリューションズ株式会社", products: ["ナーシングネットプラスワン"] },
+    { company: "株式会社ブルーオーシャンシステム", products: ["Blue Ocean Note"] },
+    { company: "株式会社ブレインサービス", products: ["地域包括支援センター運営支援システム"] },
+    { company: "プロテック株式会社", products: ["SimWork介護保険システム"] },
+    { company: "フロンティーク・デザイン株式会社", products: ["ラクウェア"] },
+    { company: "有限会社ミッツコミュニケーションズ", products: ["ヘルパーアシスト"] },
+    { company: "株式会社南日本情報処理センター", products: ["介護トータルシステム『寿』"] },
+    { company: "南日本ソフトウェア株式会社", products: ["福祉物語"] },
+    { company: "みらい工房株式会社", products: ["ナレッジ・ケアマネージャ"] },
+    { company: "ヤチヨコアシステム株式会社", products: ["そよかぜ"] },
+    { company: "株式会社レコードブック", products: ["Record book Operation Management System"] },
+    { company: "株式会社レゾナ", products: ["i-MEDIC"] },
+    { company: "株式会社ロジック", products: ["Care-wing"] },
+    { company: "株式会社ワイズマン", products: ["ワイズマンSPシステム"] },
+    { company: "その他（リストにない場合）", products: ["その他"] },
+  ];
+
+  (function initVendorSelect() {
+    const sel = document.getElementById('select-vendor');
+    VENDOR_DATA.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.company; opt.textContent = v.company;
+      sel.appendChild(opt);
+    });
+    // 今日の日付をセット
+    const today = new Date();
+    const y = today.getFullYear();
+    const m = String(today.getMonth()+1).padStart(2,'0');
+    const d = String(today.getDate()).padStart(2,'0');
+    document.getElementById('interview-date').value = `${y}/${m}/${d}`;
+
+    // ── textarea / select の入力をリアルタイムで answerStore に保存
+    // display:none 状態でも値を保持できるようにする
+    document.addEventListener('input', e => {
+      const el = e.target;
+      if (el.tagName === 'TEXTAREA' && el.name) {
+        saveField(el.name, el.value.trim());
+      }
+    });
+    document.addEventListener('change', e => {
+      const el = e.target;
+      if (el.tagName === 'SELECT' && el.name && el.value) {
+        saveField(el.name, el.value);
+      }
+    });
+  })();
+
+  function onVendorChange() {
+    const vendorSel  = document.getElementById('select-vendor');
+    const productSel = document.getElementById('select-product');
+    const otherWrap  = document.getElementById('vendor-other-wrap');
+    const confirmed  = document.getElementById('vendor-confirmed');
+    const company = vendorSel.value;
+
+    productSel.innerHTML = ''; productSel.disabled = true;
+    otherWrap.style.display = 'none'; confirmed.innerHTML = '';
+
+    if (!company) {
+      productSel.innerHTML = '<option value="">── 先に会社名を選択 ──</option>'; return;
+    }
+    if (company === 'その他（リストにない場合）') {
+      productSel.innerHTML = '<option value="">──</option>';
+      otherWrap.style.display = 'block';
+      document.getElementById('vendor-other-input').focus(); return;
+    }
+    const vendor = VENDOR_DATA.find(v => v.company === company);
+    if (!vendor) return;
+
+    const defOpt = document.createElement('option');
+    defOpt.value = ''; defOpt.textContent = '── 製品名を選択 ──';
+    productSel.appendChild(defOpt);
+    vendor.products.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p; opt.textContent = p; productSel.appendChild(opt);
+    });
+    productSel.disabled = false;
+    if (vendor.products.length === 1) {
+      productSel.value = vendor.products[0];
+      showConfirmed(company, vendor.products[0]);
+    }
+    productSel.onchange = () => {
+      if (productSel.value) showConfirmed(company, productSel.value);
+      else confirmed.innerHTML = '';
+    };
+  }
+
+  function showConfirmed(company, product) {
+    document.getElementById('vendor-confirmed').innerHTML =
+      `<div class="vendor-confirmed">✓ ${company}　／　${product}</div>`;
+  }
+</script>
+</body>
+</html>
